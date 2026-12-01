@@ -89,7 +89,7 @@ details{margin:.5rem 0}.ver{margin-top:.5rem}.ver summary{font-size:.85rem}.ver 
 <script>
 (function(){
 'use strict';
-var APPVER='1.10.11';
+var APPVER='1.10.12';
 var VKEY='pca_vault_v1',SKEY='pca_set_v1';
 var PROXY='https://xiaozhi-proxy.spch321.workers.dev';
 var M_FAST='claude-haiku-5-5',M_DEEP='claude-sonnet-5-5';
@@ -266,7 +266,7 @@ var LG=null;
 function lgChars(m){return m*270;}
 var OPTSEL={};
 var LGO=[['occ','場合',['主日講道','週間聚會','小組','青少年','兒童','長輩','特別節期']],['type','講章類型',['逐節解經','主題式','敘事','福音性','生命見證']],['focus','重點方向',['認識神','生命更新','服事','家庭','禱告','盼望','謙卑無己']],['style','講述風格',['口語親切','莊重','多說故事','多用比喻','多舉生活例子']],['end','結尾',['呼召回應','結束禱告','本週操練']]];
-var SLO=[['use','用途',['主日講道','小組教學','營會','兒童主日學','見證分享','培訓課程']],['n','張數',['5–6 張','7–10 張','11–12 張']],['style','風格',['簡潔大字','重點條列','經文為主','帶討論問題']],['end','結尾',['禱告','本週操練','呼召回應','討論題']]];
+var SLO=[['use','用途',['主日講道','小組教學','營會','兒童主日學','見證分享','培訓課程']],['n','張數',['5–6 張','7–10 張','11–12 張']],['style','風格',['簡潔大字','重點條列','經文為主','帶討論問題','溫暖','莊重','簡潔','活潑','兒童','插畫','寫實','敬虔','盼望','安慰','莊嚴喜樂','親切自然','青年潮流','長者易讀（大字清楚）','傳統聖經風','水彩']],['size','畫質（比例）',['橫式投影（16:9）','標準投影（4:3）']],['q','畫質（字級清晰度）',['標準','大字清楚','超大字（遠距離看）']],['end','結尾',['禱告','本週操練','呼召回應','討論題']]];
 var MTO=[['kind','類型',['計算機','計劃或排班表','表單或清單','抽籤或點名','計時器','小遊戲或測驗','倒數或日曆']],['aud','給誰用',['自己','小組','全教會','長輩','兒童']],['style','風格',['簡潔大按鈕','可愛活潑','莊重']]];
 function optHtml(pf,G){var o='<div class="note">先點選項（可多選，也可略過）：</div>',gi,oi,sel=OPTSEL[pf]||{},on;for(gi=0;gi<G.length;gi++){o+='<div class="sm" style="margin-top:.4rem"><b>'+esc(G[gi][1])+'</b></div><div class="row" style="flex-wrap:wrap;gap:.35rem;margin-top:.2rem">';for(oi=0;oi<G[gi][2].length;oi++){on=(sel[G[gi][0]]||[]).indexOf(G[gi][2][oi])>=0;o+=btn('gopt',G[gi][2][oi],(on?'pri ':'')+'sm2','data-p="'+pf+'" data-g="'+G[gi][0]+'" data-v="'+esc(G[gi][2][oi])+'"');}o+='</div>';}return o;}
 function optText(pf,G){var sel=OPTSEL[pf]||{},a=[],gi;for(gi=0;gi<G.length;gi++)if((sel[G[gi][0]]||[]).length)a.push(G[gi][1]+'：'+sel[G[gi][0]].join('、'));return a.join('；');}
@@ -434,15 +434,15 @@ function slGo(){slRead();var src=(SL.src||'').trim();if(src.length<4&&!SL.doc){t
   var t=unlabel(String(extract(d)||'')),a=t.indexOf('{'),b=t.lastIndexOf('}'),j=null;try{j=JSON.parse(t.slice(a,b+1));}catch(e){}
   if(!j||!j.slides||!j.slides.length){fail('小智沒有整理出投影片，請再試一次。');return;}
   slLib(function(ok){if(!ok){fail('簡報元件載入失敗，請確認網路後再試。');return;}
-   try{var P=new window.PptxGenJS();P.layout='LAYOUT_16x9';var F='PMingLiU',NAVY='1E3F8F',GOLD='B8862E',t0=P.addSlide();
-    t0.background={color:NAVY};t0.addShape(P.ShapeType.rect,{x:0,y:4.9,w:10,h:0.08,fill:{color:GOLD}});
-    t0.addText(String(j.title||SL.title||'講道').slice(0,60),{x:0.5,y:1.4,w:9,h:1.8,fontFace:F,fontSize:48,bold:true,color:'FFFFFF',align:'center',valign:'middle',fit:'shrink'});
-    if(j.subtitle)t0.addText(String(j.subtitle).slice(0,80),{x:0.5,y:3.2,w:9,h:0.9,fontFace:F,fontSize:28,color:'F3D9A0',align:'center',fit:'shrink'});
+   try{var selS=OPTSEL.sl||{},is43=(selS.size||[]).join('').indexOf('4:3')>=0,fq=(selS.q||[]).join(''),FS=fq.indexOf('超大')>=0?1.3:(fq.indexOf('大字')>=0?1.15:1),LH=is43?7.5:5.625;var P=new window.PptxGenJS();P.layout=is43?'LAYOUT_4x3':'LAYOUT_16x9';var F='PMingLiU',NAVY='1E3F8F',GOLD='B8862E',t0=P.addSlide();
+    t0.background={color:NAVY};t0.addShape(P.ShapeType.rect,{x:0,y:LH-0.72,w:10,h:0.08,fill:{color:GOLD}});
+    t0.addText(String(j.title||SL.title||'講道').slice(0,60),{x:0.5,y:1.4,w:9,h:1.8,fontFace:F,fontSize:Math.round(48*FS),bold:true,color:'FFFFFF',align:'center',valign:'middle',fit:'shrink'});
+    if(j.subtitle)t0.addText(String(j.subtitle).slice(0,80),{x:0.5,y:3.2,w:9,h:0.9,fontFace:F,fontSize:Math.round(28*FS),color:'F3D9A0',align:'center',fit:'shrink'});
     j.slides.slice(0,14).forEach(function(sd){var sl=P.addSlide(),y=1.3,pts=(sd.p||[]).filter(function(x){return x;}).slice(0,4);sl.background={color:'FFFFFF'};
      sl.addShape(P.ShapeType.rect,{x:0,y:0,w:10,h:0.12,fill:{color:GOLD}});
-     sl.addText(String(sd.t||'').slice(0,40),{x:0.5,y:0.3,w:9,h:0.9,fontFace:F,fontSize:36,bold:true,color:NAVY,fit:'shrink'});
-     if(pts.length){sl.addText(pts.map(function(x){return {text:String(x),options:{bullet:true,breakLine:true}};}),{x:0.6,y:y,w:8.8,h:sd.v?2.2:3.9,fontFace:F,fontSize:30,color:'222222',valign:'top',paraSpaceAfter:8,fit:'shrink'});y+=2.3;}
-     if(sd.v)sl.addText([{text:String(sd.v),options:{breakLine:true}},{text:sd.r?'—— '+sd.r:'',options:{fontSize:22,color:GOLD}}],{x:0.6,y:pts.length?y:1.4,w:8.8,h:pts.length?1.6:3.6,fontFace:F,fontSize:28,color:'333333',valign:'middle',fill:{color:'F7EFDD'},margin:0.2,fit:'shrink'});});
+     sl.addText(String(sd.t||'').slice(0,40),{x:0.5,y:0.3,w:9,h:0.9,fontFace:F,fontSize:Math.round(36*FS),bold:true,color:NAVY,fit:'shrink'});
+     if(pts.length){sl.addText(pts.map(function(x){return {text:String(x),options:{bullet:true,breakLine:true}};}),{x:0.6,y:y,w:8.8,h:sd.v?2.2+(LH-5.625)/2:3.9+(LH-5.625),fontFace:F,fontSize:Math.round(30*FS),color:'222222',valign:'top',paraSpaceAfter:8,fit:'shrink'});y+=2.3;}
+     if(sd.v)sl.addText([{text:String(sd.v),options:{breakLine:true}},{text:sd.r?'—— '+sd.r:'',options:{fontSize:22,color:GOLD}}],{x:0.6,y:pts.length?y:1.4,w:8.8,h:pts.length?1.6:3.6,fontFace:F,fontSize:Math.round(28*FS),color:'333333',valign:'middle',fill:{color:'F7EFDD'},margin:0.2,fit:'shrink'});});
     P.write({outputType:'blob'}).then(function(bl){SL.j=j;SL.blob=bl;SL.name=safeName(j.title||SL.title||'投影片','.pptx');SL.busy=false;slPaint();toast('投影片完成');},function(){fail('投影片檔案產生失敗，請再試一次。');});
    }catch(e){fail('投影片檔案產生失敗，請再試一次。');}});},'你忠實整理內容成投影片，只回傳 JSON。');}
 /* 製作卡片 */
