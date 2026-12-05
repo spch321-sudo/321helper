@@ -89,7 +89,7 @@ details{margin:.5rem 0}.ver{margin-top:.5rem}.ver summary{font-size:.85rem}.ver 
 <script>
 (function(){
 'use strict';
-var APPVER='1.10.17';
+var APPVER='1.10.17-st1205';
 var VKEY='pca_vault_v1',SKEY='pca_set_v1';
 var PROXY='https://xiaozhi-proxy.spch321.workers.dev';
 var M_FAST='claude-haiku-5-5',M_DEEP='claude-sonnet-5-5';
@@ -893,7 +893,7 @@ function msgsHtml(){var o='',i,m;if(!D.chat.length)o='<div class="sub">您好，
  for(i=0;i<D.chat.length;i++){m=D.chat[i];
   if(m.r==='u')o+='<div class="msg u">'+esc(m.t)+'</div>'+(m.n?'<div class="note" style="align-self:flex-end">已去識別 '+m.n+' 處</div>':'');
   else if(m.crisis)o+=riskCard(m.crisis==='abuse'?'abuse':'self');
-  else if(m.pending)o+='<div class="msg a">小智思考中…</div>';
+  else if(m.pending)o+=m.txt?'<div class="msg a" id="stm">'+md(m.txt)+'</div>':'<div class="msg a">小智思考中…</div>';
   else if(m.err)o+='<div class="msg a warn">'+esc(m.t)+'</div>';
   else o+='<div class="msg a">'+md(m.t)+'<div class="note">小智是 AI，引用的經文與資料可能有誤，請以聖經為準並自行核對。</div>'+verSlot(m,i)+'<div style="margin-top:.4rem">'+btn('copy','複製','sm2','data-i="'+i+'"')+'</div></div>';}
  return o;}
@@ -954,16 +954,46 @@ function buildMsgs(){var out=[],a=D.chat.slice(-12),i,m,role,c;
  while(out.length&&out[0].role!=='user')out.shift();return out;}
 function extract(d){if(!d)return '';if(typeof d==='string')return d;var t='',i;if(d.content&&d.content.length){for(i=0;i<d.content.length;i++)t+=d.content[i].text||'';if(t)return t;}
  return d.reply||d.text||d.message||(d.choices&&d.choices[0]&&d.choices[0].message?d.choices[0].message.content:'')||'';}
-function aiCall(msgs,model,max,cb,sys,ms){var url=SET.proxy||PROXY,tries=0,dl=[900,1800];
+/* st1205：小智對話回答邊寫邊顯示。Worker 回 text/event-stream 就邊收邊畫；回 JSON（舊 Worker、自備金鑰）就照舊一次顯示。其他一次性呼叫不傳 onDelta，維持原樣 */
+var STREAM_OK=typeof ReadableStream==='function'&&typeof TextDecoder==='function'&&typeof Response!=='undefined'&&'body' in Response.prototype&&typeof AbortController==='function';
+var STAC=null;try{window.addEventListener('pagehide',function(){try{if(STAC)STAC.abort();}catch(e){}});}catch(e){}
+function readSSE(res,onDelta,idleMs,ac){
+ var rd=res.body.getReader(),dec=new TextDecoder('utf-8'),buf='',out='',stop='',err='',cut=false,idle=0;
+ function arm(){clearTimeout(idle);idle=setTimeout(function(){try{ac.abort();}catch(e){}},idleMs);}
+ function eat(blk){blk.split(/\r?\n/).forEach(function(line){
+  if(line.indexOf('data:')!==0)return;var j;try{j=JSON.parse(line.slice(5).trim());}catch(e){return;}if(!j)return;
+  if(j.type==='content_block_delta'&&j.delta&&j.delta.type==='text_delta'&&j.delta.text){out+=j.delta.text;if(onDelta)onDelta(out);}
+  else if(j.type==='message_delta'&&j.delta&&j.delta.stop_reason)stop=j.delta.stop_reason;
+  else if(j.type==='error')err=(j.error&&j.error.message)||'stream error';});}
+ function pump(){return rd.read().then(function(x){
+  if(x.done)return;arm();buf+=dec.decode(x.value,{stream:true});
+  var k;while((k=buf.search(/\r?\n\r?\n/))>=0){var blk=buf.slice(0,k);buf=buf.slice(k).replace(/^\r?\n\r?\n/,'');eat(blk);}
+  return pump();});}
+ arm();
+ return pump().then(function(){if(buf.trim())eat(buf);},function(){cut=true;}).then(function(){clearTimeout(idle);return{out:out,stop:stop,err:err,cut:cut};});}
+function aiCall(msgs,model,max,cb,sys,ms,onDelta){var url=SET.proxy||PROXY,tries=0,dl=[900,1800],noStream=false;
  if(navigator.onLine===false){cb(new Error('目前離線'));return;}
- function go(){var ac=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ac)ac.abort();},ms||75000);
-  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:model,max_tokens:max,system:sys||(SYS+styleSys()),messages:msgs}),signal:ac?ac.signal:undefined})
-  .then(function(r){clearTimeout(to);if(!r.ok)throw new Error('http '+r.status);return r.json();})
+ function go(){var want=!!onDelta&&STREAM_OK&&!noStream,ac=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ac)ac.abort();},ms||75000);STAC=ac;
+  var body={model:model,max_tokens:max,system:sys||(SYS+styleSys()),messages:msgs};if(want)body.stream=true;
+  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac?ac.signal:undefined})
+  .then(function(r){if(!r.ok){clearTimeout(to);throw new Error('http '+r.status);}
+   var ct=(r.headers&&r.headers.get&&r.headers.get('content-type'))||'';
+   if(want&&/text\/event-stream/i.test(ct)&&r.body&&r.body.getReader){
+    clearTimeout(to);/* 已經開始收字，改由「閒置 30 秒」把關 */
+    return readSSE(r,onDelta,30000,ac).then(function(g){
+     if(!g.out){noStream=true;throw new Error('empty stream');}/* 空串流：改非串流再試 */
+     return{content:[{type:'text',text:g.out}],stop_reason:(g.cut||g.err)?'max_tokens':(g.stop||'end_turn')};});}
+   clearTimeout(to);return r.json();})
   .then(function(d){cb(null,d);})
-  .catch(function(e){clearTimeout(to);if(tries<dl.length){setTimeout(go,dl[tries++]);}else cb(e);});}
+  .catch(function(e){clearTimeout(to);if(want&&!(e&&e.name==='AbortError'))noStream=true;if(tries<dl.length){setTimeout(go,dl[tries++]);}else cb(e);});}
  go();}
 function pvOpen(txt){var r=/^\/(探訪|代禱|簡訊|經文|講綱|講評|勸慰|公告|會議|會記)\s*([\s\S]*)$/.exec(txt),raw=r?r[2]:txt,d=deid(raw);
  openSheet('送出前確認','<div class="sm">以下是即將送給小智的內容。已替換或移除 <b>'+d.n+'</b> 處（會友姓名→會友甲乙…，電話、電郵、網址、證號、地址）。</div><pre class="pv" style="white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:.6rem;padding:.7rem;margin:.6rem 0;max-height:40vh;overflow:auto">'+esc(d.t)+'</pre><div class="note warn">名單以外的人名、學校、公司、地點不會自動遮蔽。若有，請按「回去修改」改掉再送。</div><div class="row" style="margin-top:.8rem">'+btn('pvgo','確認送出','pri sm2')+' '+btn('close','回去修改','sm2')+'</div>');}
+var ST={shown:false,t:0,txt:''};
+/* 第一個字到才整頁重畫一次，之後只更新這一則的內文（約每 100 毫秒一次） */
+function strPaint(ph,txt){if(D.chat.indexOf(ph)<0)return;ST.txt=txt;ph.txt=txt;
+ if(!ST.shown){ST.shown=true;paintChat(false);setTimeout(function(){var el=document.getElementById('stm');if(el&&el.scrollIntoView)try{el.scrollIntoView({block:'start'});}catch(e){}},80);return;}
+ if(ST.t)return;ST.t=setTimeout(function(){ST.t=0;var el=document.getElementById('stm');if(el)el.innerHTML=md(ST.txt);},100);}
 function sendChat(go){if(busy)return;var tm=null,ta=$('cin'),txt=ta?ta.value.trim():'';
  if(go===true&&PENDTOOL){tm=PENDTOOL;PENDTOOL=null;txt=tm.a;}else{PENDTOOL=null;if(!txt)return;}
  if(!tm&&go!==true&&SET.pv!==false){var rr=/^\/(探訪|代禱|簡訊|經文|講綱|講評|勸慰|公告|會議|會記)\s*([\s\S]*)$/.exec(txt);if(rr&&!(rr[2]||'').trim()){toast('請在指令後面寫上情況');return;}pvOpen(txt);return;}
@@ -971,16 +1001,16 @@ function sendChat(go){if(busy)return;var tm=null,ta=$('cin'),txt=ta?ta.value.tri
  if(r){m.cmd=r[1];m.a=r[2]||'';if(!m.a.trim()){toast('請在指令後面寫上情況');return;}}
  m.n=deid(m.cmd?m.a:m.t).n;D.chat.push(m);if(!tm)draft='';if(tm&&V.tab!=='chat'){V={tab:'chat',sub:null,id:null};render();}
  if(CRISIS_RE.test(txt))D.chat.push({r:'a',crisis:true});if(ABUSE_RE.test(txt))D.chat.push({r:'a',crisis:'abuse'});
- var ph={r:'a',pending:true};D.chat.push(ph);busy=true;save();paintChat(true);
+ var ph={r:'a',pending:true};ST.shown=false;clearTimeout(ST.t);ST.t=0;D.chat.push(ph);busy=true;save();paintChat(true);
  var model=(m.cmd&&CMDS[m.cmd].m)?(SET.mDeep||M_DEEP):(SET.mFast||M_FAST),max=m.cmd?CMDS[m.cmd].t:1200,base=buildMsgs(),msgs=base,acc='',cont=0;
- function done(err,txt2){var i=D.chat.indexOf(ph);if(i>=0)D.chat.splice(i,1);
+ function done(err,txt2){clearTimeout(ST.t);ST.t=0;var i=D.chat.indexOf(ph);if(i>=0)D.chat.splice(i,1);
   if(err)D.chat.push({r:'a',err:true,t:'小智暫時連不上（'+(err.name==='AbortError'?'等太久了':err.message)+'）。您的輸入還在，稍後可再試。'});
   else D.chat.push({r:'a',raw:txt2,t:unlabel(txt2)});
   if(D.chat.length>60)D.chat=D.chat.slice(-60);busy=false;save();paintChat(true);}
- function step(){aiCall(msgs,model,max,function(err,d){if(err){if(acc)done(null,acc);else done(err);return;}
+ function step(){aiCall(msgs,model,max,function(err,d){clearTimeout(ST.t);ST.t=0;if(err){if(acc)done(null,acc);else done(err);return;}
   var piece=extract(d);if(!piece&&!acc){done(new Error('沒有收到回答'));return;}acc+=piece;
   if(d&&d.stop_reason==='max_tokens'&&cont<3){cont++;msgs=base.concat([{role:'assistant',content:acc},{role:'user',content:'請從中斷處直接接著寫完，不要重複。'}]);step();return;}
-  done(null,acc);});}
+  done(null,acc);},null,null,function(t){strPaint(ph,acc+t);});}
  step();}
 function paintChat(scroll){if(V.tab!=='chat'||V.sub)return;var e=$('msgs');if(!e)return;e.innerHTML=msgsHtml();fillVer();if(scroll)$('main').scrollTop=$('main').scrollHeight;}
 
