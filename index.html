@@ -90,7 +90,7 @@ details{margin:.5rem 0}.ver{margin-top:.5rem}.ver summary{font-size:.85rem}.ver 
 <script>
 (function(){
 'use strict';
-var APPVER='1.10.18-cv1222';
+var APPVER='1.10.19-cv1222b';
 var VKEY='pca_vault_v1',SKEY='pca_set_v1';
 var PROXY='https://xiaozhi-proxy.spch321.workers.dev';
 var M_FAST='claude-haiku-5-5',M_DEEP='claude-sonnet-5-5';
@@ -711,7 +711,7 @@ function praySheet(mid){openSheet('新增代禱事項',fld('p_m','為誰代禱',
 /* ---------- views ---------- */
 function vToday(){var t=today(),o='',i,j,c,m;
  var g=(D.set.pname?esc(D.set.pname)+'，':'')+'平安';
- o+='<div class="cover"><img src="cover.jpg" alt="321牧會助理" width="512" height="512"></div>';
+ o+='<div class="cover"><img src="cover.jpg?v=2" alt="321牧會助理" width="1024" height="1024"></div>';
  o+='<div class="hero"><div class="sm">'+fmtDate(t)+'</div><h1>'+g+'</h1><div class="line321">'+esc(LINES[doy()%LINES.length])+'</div></div>';
  var al=D.days[t]&&D.days[t].alone;
  o+=bkCard();
