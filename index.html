@@ -31,6 +31,7 @@ body{overflow:hidden}
 body.locked #tabs,body.locked #lkb{display:none}
 h1{font-size:1.45rem;margin:.2rem 0}h2{font-size:1.1rem;margin:1.2rem 0 .5rem;color:var(--brand)}h3{font-size:1rem;margin:.6rem 0 .3rem}
 .sm{font-size:.82rem;color:var(--sub)}.sub{font-size:.85rem;color:var(--sub);margin-top:.2rem}
+.cover{margin:0 auto .9rem;max-width:26rem}.cover img{display:block;width:100%;height:auto;aspect-ratio:1/1;border-radius:1rem;box-shadow:0 4px 14px rgba(11,42,102,.25)}
 .hero{background:linear-gradient(135deg,#123F92,#0b2a66);color:#f2ecdd;border-radius:1rem;padding:1.1rem 1.2rem;margin-bottom:.9rem}
 .hero .sm{color:#cfd8ee}.hero h1{color:#fff}.line321{margin-top:.5rem;color:#e7c98a;font-size:1rem}
 .card{background:var(--card);border:1px solid var(--line);border-radius:.9rem;padding:.9rem 1rem;margin:.6rem 0}
@@ -89,7 +90,7 @@ details{margin:.5rem 0}.ver{margin-top:.5rem}.ver summary{font-size:.85rem}.ver 
 <script>
 (function(){
 'use strict';
-var APPVER='1.10.17-st1205';
+var APPVER='1.10.18-cv1222';
 var VKEY='pca_vault_v1',SKEY='pca_set_v1';
 var PROXY='https://xiaozhi-proxy.spch321.workers.dev';
 var M_FAST='claude-haiku-5-5',M_DEEP='claude-sonnet-5-5';
@@ -710,6 +711,7 @@ function praySheet(mid){openSheet('新增代禱事項',fld('p_m','為誰代禱',
 /* ---------- views ---------- */
 function vToday(){var t=today(),o='',i,j,c,m;
  var g=(D.set.pname?esc(D.set.pname)+'，':'')+'平安';
+ o+='<div class="cover"><img src="cover.jpg" alt="321牧會助理" width="512" height="512"></div>';
  o+='<div class="hero"><div class="sm">'+fmtDate(t)+'</div><h1>'+g+'</h1><div class="line321">'+esc(LINES[doy()%LINES.length])+'</div></div>';
  var al=D.days[t]&&D.days[t].alone;
  o+=bkCard();
