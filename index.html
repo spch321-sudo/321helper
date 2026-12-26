@@ -90,7 +90,7 @@ details{margin:.5rem 0}.ver{margin-top:.5rem}.ver summary{font-size:.85rem}.ver 
 <script>
 (function(){
 'use strict';
-var APPVER='1.10.19-cv1222b';
+var APPVER='1.10.19-cv1222b-sh1226';
 var VKEY='pca_vault_v1',SKEY='pca_set_v1';
 var PROXY='https://xiaozhi-proxy.spch321.workers.dev';
 var M_FAST='claude-haiku-5-5',M_DEEP='claude-sonnet-5-5';
@@ -348,7 +348,7 @@ function mzGo(){mzRead();var rs=parseRefs(MZ.ref||'',40),r=rs[0];
 /* ---------- v1.10 工具箱再延伸：做成小工具、製作投影片、製作卡片 ---------- */
 function dlBlob(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);document.body.removeChild(a);},1500);}
 function fileOut(blob,name){var f=null;try{f=new File([blob],name,{type:blob.type});}catch(e){}
- if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(function(e){if(!e||e.name!=='AbortError')dlBlob(blob,name);});return;}
+ if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(e){if(!e||e.name!=='AbortError')dlBlob(blob,name);});return;}
  dlBlob(blob,name);}
 function safeName(t,ext){return String(t||'牧會助理').replace(/[\\\/:*?"<>|\r\n\t]+/g,' ').trim().slice(0,40)+ext;}
 /* 做成小工具 */
@@ -1038,7 +1038,7 @@ function buildIcs(named){var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//321//
  L.push('END:VCALENDAR');return {text:L.map(icsFold).join('\r\n')+'\r\n',n:n};}
 function shareText(name,type,text,done){var f=null;try{f=new File([text],name,{type:type});}catch(e){}
  function dl(){var b=new Blob([text],{type:type}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);document.body.removeChild(a);},1500);done('已匯出');}
- if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:name}).then(function(){done('已分享');},function(e){if(e&&e.name==='AbortError')return;dl();});else dl();}
+ if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).then(function(){done('已分享');},function(e){if(e&&e.name==='AbortError')return;dl();});else dl();}
 function icsSheet(){var a=buildIcs(true).n,b=buildIcs(false).n;openSheet('匯出到行事曆（.ics）','<div class="sm">包含：未完成的關懷跟進、之後的服事排程、決議期限，以及（含姓名時）會友生日。<b>不含任何關懷內容。</b></div><div class="note warn">若手機的行事曆有開 iCloud 或 Google 同步，姓名會離開這支手機。不想這樣，請選「匿名」（只寫「關懷跟進」等字樣，不含姓名與生日）。</div><div class="grid2" style="margin-top:.8rem">'+btn('icsgo','含姓名（'+a+' 筆）','pri','data-n="1"')+btn('icsgo','匿名（'+b+' 筆）','','data-n="0"')+'</div>');}
 function bkDays(){if(!SET.lastBackup)return 999;return Math.floor((Date.parse(today())-Date.parse(SET.lastBackup))/864e5);}
 function bkCard(){if(!D.members.length&&!D.cares.length)return '';if(SET.bkSnooze&&SET.bkSnooze>today())return '';var d=bkDays();if(d<7)return '';

@@ -1,4 +1,4 @@
-var VER='1.10.19-cv1222b';
+var VER='1.10.19-cv1222b-sh1226';
 var CACHE='pca-'+VER;
 var SHELL=['./','index.html','manifest.json','icon-192.png','icon-180.png','icon-512.png','logo.png','cover.jpg?v=2'];
 self.addEventListener('install',function(e){
